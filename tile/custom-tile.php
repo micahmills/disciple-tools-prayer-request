@@ -153,6 +153,9 @@ class Disciple_Tools_Prayer_Requests_Tile
                     foreach ( $this_post['prayer_request'] as $prayer_request ) {
                             $prayer_request_id = $prayer_request['ID'];
                             $prayer_request_post = DT_Posts::get_post( 'prayer_request', $prayer_request_id );
+                        if ( is_wp_error( $prayer_request_post ) ) {
+                            continue;
+                        }
                         ?>
                         <a href="<?php echo esc_html( $prayer_request_post["permalink"] ) ?>" class="prayer_request_link">
 
@@ -212,7 +215,7 @@ class Disciple_Tools_Prayer_Requests_Tile
                             .then((result) => {
 
                             jQuery.each(result.data.translations, function( index, translation ) {
-                                jQuery(translation_bubble[index + arrayStartPos]).append(translation.translatedText);
+                                jQuery(translation_bubble[index + arrayStartPos]).text(translation.translatedText);
                             });
                             translation_hide.removeClass('hide');
                             jQuery(translate_button).addClass('hide');
@@ -222,7 +225,8 @@ class Disciple_Tools_Prayer_Requests_Tile
                         if( combinedArray.length <= 128) {
                         let postData = {
                             "q": combinedArray,
-                            "target": targetLang
+                            "target": targetLang,
+                            "format": "text"
                         }
                         google_translate_fetch(postData, this);
                         } else {
@@ -232,7 +236,8 @@ class Disciple_Tools_Prayer_Requests_Tile
 
                             let postData = {
                                 "q": temparray,
-                                "target": targetLang
+                                "target": targetLang,
+                                "format": "text"
                             }
                             google_translate_fetch(postData, this, i);
                         }
@@ -312,11 +317,23 @@ class Disciple_Tools_Prayer_Requests_Tile
                 addPrayerRequestButton.addEventListener('click', event => {
                     fields.disciple_tools_prayer_requests_text = document.querySelector("#disciple_tools_prayer_requests_text").value
                     fields.name = document.querySelector("#disciple_tools_prayer_requests_name").value
-console.log(fields);
                     window.API.create_post('prayer_request', fields).then((newRecord)=>{
-                        let template = `<a href="${newRecord.permalink}" class="prayer_request_link"><img class="dt-icon" ${ newRecord.status.key === 'answered' ? `style=opacity:0.35` : '' } src="<?php echo esc_html( plugin_dir_url( __FILE__ ) ) ?>/praying-hands.svg"> ${ newRecord.name }${ newRecord.status.key === 'answered' ? ` - ${ newRecord.status.label }` : '' }</a><br>`;
-
-                        document.querySelector('#connected_Prayer_Requests').insertAdjacentHTML('beforeend', template);
+                        const link = document.createElement('a');
+                        link.href = newRecord.permalink;
+                        link.className = 'prayer_request_link';
+                        const icon = document.createElement('img');
+                        icon.className = 'dt-icon';
+                        if (newRecord.status.key === 'answered') {
+                            icon.style.opacity = '0.35';
+                        }
+                        icon.src = "<?php echo esc_url( plugin_dir_url( __FILE__ ) ) ?>/praying-hands.svg";
+                        link.appendChild(icon);
+                        link.append(document.createTextNode(' ' + newRecord.name));
+                        if (newRecord.status.key === 'answered') {
+                            link.append(document.createTextNode(' - ' + newRecord.status.label));
+                        }
+                        document.querySelector('#connected_Prayer_Requests').appendChild(link);
+                        document.querySelector('#connected_Prayer_Requests').appendChild(document.createElement('br'));
                         document.querySelector("#disciple_tools_prayer_requests_text").value = "";
                         document.querySelector("#disciple_tools_prayer_requests_name").value = "";
                     });

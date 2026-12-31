@@ -36,7 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return object|bool
  */
 function disciple_tools_prayer_requests() {
-    $disciple_tools_prayer_requests_required_dt_theme_version = '1.19';
+    $disciple_tools_prayer_requests_required_dt_theme_version = '1.83.9';
     $wp_theme = wp_get_theme();
     $version = $wp_theme->version;
 
@@ -81,15 +81,6 @@ class Disciple_Tools_Prayer_Requests {
     }
 
     private function __construct() {
-        $is_rest = dt_is_rest();
-        /**
-         * @todo Decide if you want to use the REST API example
-         * To remove: delete this following line and remove the folder named /rest-api
-         */
-        if ( $is_rest && strpos( dt_get_url_path(), 'disciple-tools-prayer-requests' ) !== false ) {
-            require_once( 'rest-api/rest-api.php' ); // adds starter rest api class
-        }
-
         /**
          * @todo Decide if you want to create a new post type
          * To remove: delete the line below and remove the folder named /post-type
@@ -133,12 +124,6 @@ class Disciple_Tools_Prayer_Requests {
         if ( is_admin() ) { // adds links to the plugin description area in the plugin admin list.
             add_filter( 'plugin_row_meta', [ $this, 'plugin_description_links' ], 10, 4 );
         }
-
-        /**
-         * @todo Decide if you want to create default workflows
-         * To remove: delete the line below and remove the folder named /workflows
-         */
-        require_once( 'workflows/workflows.php' );
 
     }
 

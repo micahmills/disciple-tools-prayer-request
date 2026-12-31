@@ -52,6 +52,7 @@ class Disciple_Tools_Prayer_Requests_Base extends DT_Module_Base {
         add_filter( "dt_post_create_fields", [ $this, "dt_post_create_fields" ], 10, 2 );
         add_action( "dt_post_created", [ $this, "dt_post_created" ], 10, 3 );
         add_action( "dt_comment_created", [ $this, "dt_comment_created" ], 10, 4 );
+        add_filter( "dt_after_get_post_fields_filter", [ $this, "filter_linked_post_fields" ], 10, 2 );
 
         //list
         add_filter( "dt_user_list_filters", [ $this, "dt_user_list_filters" ], 10, 2 );
@@ -110,13 +111,13 @@ class Disciple_Tools_Prayer_Requests_Base extends DT_Module_Base {
 
         //
         if ( isset( $expected_roles["multiplier"] ) ){
-            $expected_roles['multiplier']["permissions"]['view_any_'.$this->post_type ] = true;
+            unset( $expected_roles['multiplier']["permissions"]['view_any_'.$this->post_type ] );
         }
         if ( isset( $expected_roles["marketer"] ) ){
-            $expected_roles['marketer']["permissions"]['view_any_'.$this->post_type ] = true;
+            unset( $expected_roles['marketer']["permissions"]['view_any_'.$this->post_type ] );
         }
         if ( isset( $expected_roles["dispatcher"] ) ){
-            $expected_roles['dispatcher']["permissions"]['view_any_'.$this->post_type ] = true;
+            unset( $expected_roles['dispatcher']["permissions"]['view_any_'.$this->post_type ] );
         }
         if ( isset( $expected_roles["administrator"] ) ){
             $expected_roles["administrator"]["permissions"]['view_any_'.$this->post_type ] = true;
@@ -386,7 +387,7 @@ class Disciple_Tools_Prayer_Requests_Base extends DT_Module_Base {
                             .then((result) => {
 
                             jQuery.each(result.data.translations, function( index, translation ) {
-                                jQuery(translation_bubble[index + arrayStartPos]).append(translation.translatedText);
+                                jQuery(translation_bubble[index + arrayStartPos]).text(translation.translatedText);
                             });
                             translation_hide.removeClass('hide');
                             jQuery(translate_button).addClass('hide');
@@ -396,7 +397,8 @@ class Disciple_Tools_Prayer_Requests_Base extends DT_Module_Base {
                         if( combinedArray.length <= 128) {
                         let postData = {
                             "q": combinedArray,
-                            "target": targetLang
+                            "target": targetLang,
+                            "format": "text"
                         }
                         google_translate_fetch(postData, this);
                         } else {
@@ -406,7 +408,8 @@ class Disciple_Tools_Prayer_Requests_Base extends DT_Module_Base {
 
                             let postData = {
                                 "q": temparray,
-                                "target": targetLang
+                                "target": targetLang,
+                                "format": "text"
                             }
                             google_translate_fetch(postData, this, i);
                         }
@@ -499,6 +502,29 @@ class Disciple_Tools_Prayer_Requests_Base extends DT_Module_Base {
                 $fields["status"] = "active";
             }
         }
+        return $fields;
+    }
+
+    public function filter_linked_post_fields( $fields, $post_type ){
+        if ( $post_type !== $this->post_type ) {
+            return $fields;
+        }
+
+        foreach ( [ 'contacts', 'groups' ] as $field_key ) {
+            if ( !isset( $fields[$field_key] ) || !is_array( $fields[$field_key] ) ) {
+                continue;
+            }
+
+            foreach ( $fields[$field_key] as $index => $linked_post ) {
+                $linked_id = is_array( $linked_post ) ? ( $linked_post['ID'] ?? $linked_post['id'] ?? 0 ) : 0;
+                if ( !$linked_id || !DT_Posts::can_view( $field_key === 'contacts' ? 'contacts' : 'groups', (int) $linked_id ) ) {
+                    unset( $fields[$field_key][$index] );
+                }
+            }
+
+            $fields[$field_key] = array_values( $fields[$field_key] );
+        }
+
         return $fields;
     }
 

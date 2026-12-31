@@ -1,14 +1,26 @@
 <?php
-
+if ( PHP_SAPI !== 'cli' ) {
+    exit;
+}
 
 $args = getopt( null, [ "token:", "app-id:", "domain:" ] );
 if ( !isset( $args["token"], $args["app-id"] ) ){
     echo "Missing token or app id";
+    exit( 1 );
 }
 
 $api_token = $args["token"];
 $app_id = $args["app-id"];
-$text_domain = $args["domain"];
+$text_domain = $args["domain"] ?? '';
+if ( !preg_match( '/^[A-Za-z0-9_-]+$/', $text_domain ) ) {
+    echo "Invalid text domain";
+    exit( 1 );
+}
+
+$languages_dir = realpath( __DIR__ );
+if ( $languages_dir === false ) {
+    exit( 1 );
+}
 
 $updates_newer_than = time() - 3600 * 24 * 30; // last month
 $min_lang_percentage = 70;
@@ -112,7 +124,8 @@ foreach ( $output["result"]["languages"] as $lang ){
         if ( isset( $download_link_response["result"]["url"] ) ){
             $url = $download_link_response["result"]["url"];
             echo( "Downloading " . $lang_code . ".po \r\n" ); //phpcs:ignore
-            $success = file_put_contents( './languages/' . $file_name . '.po', file_get_contents( $url ) );
+            $po_path = $languages_dir . '/' . $file_name . '.po';
+            $success = file_put_contents( $po_path, file_get_contents( $url ) );
             if ( !$success ){
                 echo "error saving .po";
             }
@@ -138,7 +151,7 @@ foreach ( $output["result"]["languages"] as $lang ){
         if ( isset( $download_link_response["result"]["url"] ) ){
             $url = $download_link_response["result"]["url"];
             echo( "Downloading " . $lang_code . ".mo \r\n" );//phpcs:ignore
-            file_put_contents( $file_name . '.mo', file_get_contents( $url ) );
+            file_put_contents( $languages_dir . '/' . $file_name . '.mo', file_get_contents( $url ) );
         }
     }
 }
